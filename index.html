@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Inventory</title>
+<meta name="theme-color" content="#7a5c6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventory">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(archivo-400.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(archivo-600.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(archivo-800.woff2) format("woff2")}
+/* VOICE: practical, calm, a tool that opens mid-use.
+   IDEA: a stockroom shelf; every item is a printed shelf label, every box a numbered bin.
+   PICTURE: the label grid itself, under a modest blue header.
+   COLOUR and TYPE: deep blue field, white labels, safety-yellow accent; Archivo 800 + Archivo.
+   LAYOUT: header band with counts and Add, sticky toolbar (room, box, category), label grid. */
+:root,:root[data-theme]{color-scheme:light;--bg:#f4f0ec;--card:#fff;--ink:#2a2125;--mut:#6e6168;--line:#e0d8d1;--blue:#7a5c6b;--acc:#eadfcf;--acc-ink:#56452c;--low:#b2352a}
+:root[data-skin=blue]{--bg:#f1efea;--line:#dcd8cf;--ink:#22282e;--mut:#5f6770;--blue:#5b7083;--acc:#e8dcc4;--acc-ink:#4a3f2a}
+:root[data-skin=sage]{--bg:#f2f1ec;--line:#dad9cf;--ink:#23271f;--mut:#62695b;--blue:#6f7d64;--acc:#ecd3c4;--acc-ink:#6a3a24}
+:root[data-skin=greige]{--bg:#f5f2ed;--line:#e2ddd4;--ink:#2b2722;--mut:#6b6359;--blue:#8a7f72;--acc:#e9e2d6;--acc-ink:#4d4438}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+.top{background:var(--blue);color:#fff;padding:clamp(20px,3vw,36px) max(5vw,16px) 0}
+.tabs{max-width:1240px;margin:14px auto 0;display:flex;gap:4px}.tabs button{border:0;background:none;color:rgb(255 255 255/.85);padding:0 22px;border-radius:10px 10px 0 0;font-size:16px;min-height:46px}.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:800}
+.bar .row[hidden],#blist[hidden],.grid[hidden]{display:none}.bar .row.bb{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}
+.nb{background:var(--blue);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700;white-space:nowrap}
+@media(max-width:760px){.bar .row.bb{grid-template-columns:minmax(0,1fr) auto}}
+.top .row{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05}
+.stats{display:flex;gap:22px;margin-top:10px;flex-wrap:wrap}.stats b{font-size:24px;display:block;line-height:1.1}.stats span{font-size:13px;opacity:.85}
+.stats .lw b{color:var(--acc)}
+.tb{display:flex;gap:8px;flex-wrap:wrap}
+.add{background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;padding:0 22px;min-height:48px;font-weight:800}
+.add2{background:none;color:#fff;border:2px solid rgb(255 255 255/.6);border-radius:10px;padding:0 18px;min-height:48px;font-weight:600}
+.status{font-size:13px;opacity:.85;margin-top:8px;max-width:1240px;margin-inline:auto}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.bar .row{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr)) auto;gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{border:0;background:none;min-height:44px;padding:0 14px;font-size:15px;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
+@media(max-width:760px){.seg{grid-column:1/-1}.seg button{flex:1}}
+.bar input,.bar select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+@media(max-width:760px){.bar .row{grid-template-columns:repeat(2,minmax(0,1fr))}.bar input{grid-column:1/-1}}
+</style>
+<header class="top"><div class="row"><div><h1>Inventory</h1><div class="stats" id="stats"></div></div><div class="tb"><button class="add" id="addBtn">+ Add item</button><button class="add2 gear" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button></div></div><div class="menu" id="menu" hidden=""><h3>Theme</h3><div id="sk"></div><h3>Backup</h3><button id="bk" class="mb" type="button">Save backup file</button><button id="rs" class="mb" type="button">Restore from backup…</button><input type="file" id="rf" accept="application/json,.json" hidden=""><div id="rconf" class="rconf" hidden=""></div><span id="lastbk" class="fm"></span><span id="bkmsg" class="fm"></span><h3>Spreadsheet</h3><button id="csv" class="mb">Export spreadsheet (CSV)</button><span id="fmsg" class="fm"></span></div><div class="status" id="status">Loading…</div><div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="items" aria-selected="true">Items</button><button role="tab" data-t="boxes" aria-selected="false">Boxes</button></div></header>
+<div class="bar"><div class="row" id="ibar">
+<input id="q" type="search" placeholder="Search items, notes, boxes, rooms" aria-label="Search">
+<select id="fr" aria-label="Room"></select><select id="fb" aria-label="Box"></select><select id="fc" aria-label="Category"></select>
+<select id="so" aria-label="Sort"><option value="name">Name A–Z</option><option value="box">By box</option><option value="low">Low stock first</option><option value="qty">Quantity</option><option value="new">Recently updated</option></select><div class="seg" id="seg" role="group" aria-label="View"><button type="button" data-v="cards" aria-pressed="true">Cards</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
+</div><div class="row bb" id="bbar" hidden=""><input id="bq" type="search" placeholder="Search boxes" aria-label="Search boxes"><select id="bfr" aria-label="Room"></select><button class="nb" id="newBox">+ New box</button></div></div>
+<style>
+main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 60px}
+.sample{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:14px}
+.sample button{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px}
+.box{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.box h2{margin:0;font-size:20px;font-weight:800;line-height:1.2}.box p{margin:4px 0 0;color:var(--mut);white-space:pre-line}
+.bf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:10px;margin-top:8px}
+.bf label{display:grid;gap:4px;font-size:14px;font-weight:600}.bf .w{grid-column:1/-1}
+.bf input,.bf textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+.bf textarea{min-height:72px;resize:vertical}
+.err{color:var(--low);font-size:14px;margin:6px 0 0}
+.bx{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.bx button{min-height:44px;border-radius:10px;padding:0 16px;border:1px solid var(--line);background:var(--bg)}.bx .pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:800}.bx .del{margin-inline-end:auto;color:var(--low)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.lab{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;box-shadow:0 1px 0 var(--line)}
+.lab.low{border-color:var(--low);box-shadow:inset 4px 0 0 var(--low)}
+.nm{background:none;border:0;padding:0;text-align:start;font-weight:800;font-size:19px;line-height:1.2}
+.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mut)}
+.chip{border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+.bn{font-weight:400;opacity:.7;font-size:.85em}
+.rh{display:block;font-size:13px;color:var(--low);font-weight:400}.rh button{border:0;background:none;color:var(--blue);font-weight:800;text-decoration:underline;padding:0 2px;min-height:32px;font-size:14px}
+.rr{display:flex;gap:8px;align-items:center}.rr select{flex:1;min-width:0}
+.rp{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--blue);background:var(--card);color:var(--blue);font-size:24px;font-weight:600;line-height:1;padding:0}
+.rh.sug{color:var(--mut)}.rh.sug button{border:1px solid var(--line);border-radius:99px;text-decoration:none;padding:2px 12px;margin:4px 6px 0 0;min-height:36px;background:var(--card);color:var(--ink);font-weight:600}
+.bf select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+.grid.list{grid-template-columns:minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.grid.list .grp{margin:0;padding:14px 14px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+.lr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:center;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:var(--card);text-align:start;width:100%;color:var(--ink);font-size:16px}
+.grid.list>.lr:last-child{border-bottom:0}.lr.low{box-shadow:inset 4px 0 0 var(--low)}
+.rn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rq{font-weight:400;color:var(--mut);font-size:14px}
+.rl{overflow:hidden}.rl .chip{white-space:nowrap;font-size:13px}.rb{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.lr{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"n n" "l b";row-gap:4px}.rn{grid-area:n}.rl{grid-area:l}.rb{grid-area:b}}
+.bl .grp{margin:0;padding:14px 14px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bc{margin:0 0 10px;color:var(--mut);font-size:14px}.bl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.brow{padding:10px 14px 4px;border-bottom:1px solid var(--line)}.brow:last-child{border-bottom:0}
+.bt{display:flex;justify-content:space-between;align-items:center;gap:10px}.bnm{font-weight:800;font-size:18px;min-width:0}
+.bopen{border:0;background:none;color:var(--blue);font-weight:700;min-height:44px;padding:0 4px;white-space:nowrap;font-size:15px}
+.bm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.bm .sp{flex:1}.bd{color:var(--mut)}
+.lnk{border:0;background:none;min-height:44px;padding:0 6px;font-weight:600;color:var(--mut);font-size:14px}.lnk.dl{color:var(--low)}
+.cam{display:inline-flex;vertical-align:-3px;margin-left:6px;color:var(--blue)}
+.ph{grid-column:1/-1}.ph[hidden]{display:none}.phimg{display:block;width:100%;max-height:280px;object-fit:contain;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.phb{display:flex;gap:8px;margin-top:8px}.phb button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.phb .del{color:var(--low)}
+.phadd{width:100%;min-height:64px;border:2px dashed var(--line);border-radius:10px;background:none;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;padding:8px}.phadd b{display:inline-flex;align-items:center;gap:6px}.phadd span{font-size:13px;color:var(--mut)}
+.lw{background:none;border:0;padding:0 4px;margin:0 -4px;color:inherit;text-align:start;font:inherit;border-radius:6px;cursor:pointer}.lw:active{background:rgb(255 255 255/.2)}
+.lowbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--low);border-radius:12px;padding:6px 8px 6px 14px;margin-bottom:14px;font-weight:700}.lowbar[hidden]{display:none}
+.lowbar button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;white-space:nowrap}
+.rconf{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}.rconf[hidden]{display:none}.rconf p{margin:0}
+.er{margin-top:14px}
+.chip.rm{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.grp{grid-column:1/-1;margin:10px 0 -2px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--blue)}.grp .bn{color:var(--mut)}
+.chip.bxc{background:var(--acc);border-color:var(--acc);font-weight:600;color:var(--acc-ink)}
+.lowt{color:var(--low);font-weight:600}
+.nt{grid-column:1/-1;font-size:14px;color:var(--mut);margin:2px 0 0;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600}
+.qty output{min-width:3ch;text-align:center;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.ln{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:4px;padding-top:2px}
+.ln button{background:none;border:0;min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--mut)}
+.ln .dl{color:var(--low)}
+.u{display:block;font-size:12px;color:var(--mut);text-align:center;font-weight:400}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:48px 12px}
+.foot{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;font-size:14px;color:var(--mut);align-items:center}
+.foot button{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px}
+</style>
+<main><div class="lowbar" id="lowbar" hidden=""></div><section class="box" id="box" hidden aria-live="polite"></section><div class="grid" id="grid"></div><section id="blist" hidden=""></section></main>
+<style>
+.sheet{position:fixed;inset:0;z-index:5;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px}
+.sheet[hidden]{display:none}
+.sheet form{background:var(--card);border-radius:14px;width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.sheet h2{grid-column:1/-1;margin:0;font-size:24px;font-weight:800}
+.sheet label{display:grid;gap:4px;font-size:14px;font-weight:600}.sheet .w{grid-column:1/-1}.sheet label[hidden]{display:none}
+.sheet input,.sheet textarea,.sheet select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+.sheet textarea{min-height:96px;resize:vertical}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.acts button{min-height:44px;border-radius:10px;padding:0 18px;border:1px solid var(--line);background:var(--bg)}
+.acts .pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:800}
+.acts .del{margin-inline-end:auto;color:var(--low)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:6;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}.toast button{background:var(--acc);color:var(--acc-ink);border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:800}
+</style>
+<div class="sheet" id="sheet" hidden><form id="f" novalidate>
+<h2 id="ft">Add item</h2><div class="ph" id="ph" hidden=""></div><input type="file" id="pf" accept="image/*" hidden="">
+<label class="w">Name<input id="iN" required maxlength="80" autocomplete="off"></label>
+<label>Quantity<input id="iQ" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Unit<input id="iU" maxlength="20" placeholder="e.g. boxes" autocomplete="off"></label>
+<label class="w">Category<input id="iC" list="dc" maxlength="40" autocomplete="off"></label>
+<label class="w">Box<select id="iB"></select></label>
+<label id="lR">Room<span class="rr"><select id="iRs"></select><button type="button" class="rp" id="iRp" aria-label="Add a new room">+</button></span><input id="iR" maxlength="40" autocomplete="off" placeholder="New room name" hidden=""><span id="iRh" class="rh" hidden=""></span></label>
+<label id="lS">Spot<input id="iS" maxlength="40" placeholder="e.g. Top drawer" autocomplete="off"></label>
+<label class="w">Alert me when at or below<input id="iA" type="number" inputmode="decimal" min="0" step="any" placeholder="Leave blank for no alert"></label>
+<label class="w">Notes<textarea id="iT" maxlength="2000"></textarea></label>
+<div class="acts"><button type="button" class="del" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+<datalist id="dc"></datalist><datalist id="dr"></datalist>
+</form></div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const STOP=new Set(['a','an','and','the','for','of','with','to','in','on','or','at','by','my','is','where','what']);
+const SMALL=new Set(['a','an','and','as','at','but','by','for','in','of','on','or','the','to','with']);
+const tc=s=>s.trim().replace(/\s+/g,' ').split(' ').map((w,i)=>i&&SMALL.has(w.toLowerCase())?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+function migrate(s){if(!s||!Array.isArray(s.items))return{v:2,boxes:[],items:[]};if(s.v>=2&&Array.isArray(s.boxes))return s;
+  s.items.forEach(i=>{i.box=i.box||'';i.room=i.room||'';i.spot=i.spot||i.loc||'';delete i.loc});s.boxes=[];s.v=2;return s}
+let S={v:2,boxes:[],items:[]};
+const DBN='home-inventory',ST='state';
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open(DBN,1);q.onupgradeneeded=()=>q.result.createObjectStore(ST);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbGet(){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction(ST).objectStore(ST).get('S');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(v){const db=await idb();return new Promise((res,rej)=>{const x=db.transaction(ST,'readwrite');x.objectStore(ST).put(JSON.parse(JSON.stringify(v)),'S');x.oncomplete=()=>res();x.onerror=()=>rej(x.error)})}
+const cleanPhotos=s=>{s.items.forEach(i=>{if(i.photo&&!/^data:image\/jpeg;base64,/.test(i.photo))i.photo=''});return s};
+async function saveFile(name,text,type){const file=new File([text],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return 'saved'}catch(e){if(e&&e.name==='AbortError')return 'declined'}}
+  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return 'saved'}
+const LS='inventory-app-v2';let art=null,mode='wait',timer=null,editId=null,undoItem=null,dirty=false,boxEdit=null;
+const isLow=i=>i.low!=null&&i.low!==''&&Number(i.qty)<=Number(i.low);
+const boxOf=i=>i.box?S.boxes.find(b=>b.id===i.box):null;
+const roomOf=i=>{const b=boxOf(i);return b?b.room:i.room};
+const bLabel=b=>`${b.name} · ${b.num}`;
+const bHtml=b=>`${esc(b.name)} <span class="bn">· ${esc(b.num)}</span>`;
+const byNum=(a,b)=>a.num.localeCompare(b.num);
+const PIN='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>';
+const NEWR='__new__';
+const roomOpts=cur=>{const rs=rooms();if(cur&&!rs.includes(cur))rs.push(cur);return ['<option value="">No room</option>',...rs.sort().map(r=>`<option value="${esc(r)}"${r===cur?' selected':''}>${esc(r)}</option>`),`<option value="${NEWR}">+ New room…</option>`].join('')};
+function wireRoom(s,inp,h){const sync=()=>{const n=$(s).value===NEWR;$(inp).hidden=!n;$(h).hidden=true;if(n)setTimeout(()=>{const x=$(inp);if(x)x.focus()},20)};$(s).onchange=sync;const pb=$(s.replace(/s$/,'p'));if(pb)pb.onclick=ev=>{ev.preventDefault();ev.stopPropagation();$(s).value=NEWR;sync()};$(inp).oninput=()=>{$(h).dataset.ack='';suggest(s,inp,h)};$(h).dataset.ack='';sync()}
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+const subseq=(v,r)=>{let k=0;for(const c of r)if(c===v[k])k++;return k===v.length};
+const sim=(r,v)=>{const lr=r.toLowerCase();return lr===v||lr.includes(v)||(v.length>1&&v[0]===lr[0]&&subseq(v,lr))||(v.length>2&&lev(lr,v)<=2)};
+function suggest(s,inp,h){const he=$(h),v=$(inp).value.trim().toLowerCase();he.className='rh sug';if(!v){he.hidden=true;return}const m=rooms().filter(r=>sim(r,v));if(!m.length){he.hidden=true;return}
+  he.hidden=false;he.textContent=m.some(r=>r.toLowerCase()===v)?'Already a room, tap to use it: ':'Existing rooms: ';m.slice(0,5).forEach(r=>{const bt=document.createElement('button');bt.type='button';bt.textContent=r;bt.onclick=ev=>{ev.stopPropagation();$(s).value=r;$(s).onchange()};he.append(bt)})}
+function pickRoom(s,inp,h){const he=$(h);if($(s).value!==NEWR)return{ok:true,room:$(s).value};
+  const v=tc($(inp).value);if(!v){he.className='rh';he.hidden=false;he.textContent='Type a room name.';return{ok:false}}
+  const lv=v.toLowerCase(),rs=rooms(),ex=rs.find(r=>r.toLowerCase()===lv);if(ex)return{ok:true,room:ex};
+  const near=rs.find(r=>sim(r,lv));
+  if(near&&he.dataset.ack!==v){he.dataset.ack=v;he.className='rh';he.hidden=false;he.textContent='Did you mean ';const bt=document.createElement('button');bt.type='button';bt.textContent=near;bt.onclick=ev=>{ev.stopPropagation();$(s).value=near;$(s).onchange()};he.append(bt,`? Or tap Save again to add “${v}” as a new room.`);return{ok:false}}
+  return{ok:true,room:v}}
+const grouped=l=>{const m=new Map();l.forEach(i=>{const k=roomOf(i)||'No room set';if(!m.has(k))m.set(k,[]);m.get(k).push(i)});return [...m.keys()].sort().flatMap(k=>[{__h:k,n:m.get(k).length},...m.get(k)])};
+const status=t=>{$('status').textContent=t};
+let AS=null,photoState='',origPhoto='',uploading=false;
+const CAM='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2"></path><circle cx="12" cy="13" r="3"></circle></svg>';
+const phSrc=v=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)?v:'/_blob/'+encodeURIComponent(v);
+function renderPhoto(msg){const p=$('ph');p.hidden=false;
+  if(uploading){p.innerHTML='<div class="phadd">Adding photo…</div>';return}
+  p.innerHTML=photoState?`<img class="phimg" alt="Photo of this item" src="${phSrc(photoState)}"><div class="phb"><button type="button" id="phR">Replace photo</button><button type="button" id="phX" class="del">Remove photo</button></div>`:`<button type="button" class="phadd" id="phA"><b>${CAM} Add photo</b><span>Take a photo or choose one</span></button>`;
+  if(msg){const m=document.createElement('p');m.className='err';m.textContent=msg;p.append(m)}}
+async function shrink(f){const u=URL.createObjectURL(f);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});const s=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72)}finally{URL.revokeObjectURL(u)}}
+let TAB='items',undoBox=null,LOWF=false,undoRestore=null,pendingRestore=null;
+const ago=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return '';const n=new Date();const d=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(+m[1],m[2]-1,+m[3]))/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};try{TAB=localStorage.getItem('inv-tab')==='boxes'?'boxes':'items'}catch(e){}
+let VIEW='cards';try{VIEW=localStorage.getItem('inv-view')==='list'?'list':'cards'}catch(e){}
+const SKINS=[['mauve','Mauve and oat','#7a5c6b','#eadfcf'],['blue','Dusty blue and sand','#5b7083','#e8dcc4'],['sage','Sage and clay','#6f7d64','#ecd3c4'],['greige','Greige and linen','#8a7f72','#e9e2d6']];
+function applySkin(){const k=SKINS.some(s=>s[0]===S.skin)?S.skin:'mauve';document.documentElement.dataset.skin=k;$('sk').innerHTML=SKINS.map(([id,n,a,b])=>`<button data-k="${id}" aria-pressed="${id===k}"><span style="display:inline-flex;gap:2px"><i style="background:${a}"></i><i style="background:${b}"></i></span>${n}</button>`).join('')}
+const rooms=()=>[...new Set([...S.boxes.map(b=>b.room),...S.items.map(roomOf)].filter(Boolean))].sort();
+function fillFilters(){
+  const fr=$('fr').value,fb=$('fb').value,fc=$('fc').value;
+  $('fr').innerHTML=['<option value="">All rooms</option>',...rooms().map(r=>`<option value="${esc(r)}">${esc(r)}</option>`)].join('');$('fr').value=fr;if($('fr').value!==fr)$('fr').value='';
+  const bs=S.boxes.filter(b=>!$('fr').value||b.room===$('fr').value).sort(byNum);
+  $('fb').innerHTML=['<option value="">All boxes</option>',...bs.map(b=>`<option value="${esc(b.id)}">${esc(bLabel(b))}</option>`),'<option value="-">Not in a box</option>'].join('');$('fb').value=fb;if($('fb').value!==fb)$('fb').value='';
+  const cats=[...new Set(S.items.map(i=>i.cat).filter(Boolean))].sort();
+  $('fc').innerHTML=['<option value="">All categories</option>',...cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`)].join('');$('fc').value=fc;if($('fc').value!==fc)$('fc').value='';
+  const bfr=$('bfr').value;$('bfr').innerHTML=['<option value="">All rooms</option>',...rooms().map(r=>`<option value="${esc(r)}">${esc(r)}</option>`)].join('');$('bfr').value=bfr;if($('bfr').value!==bfr)$('bfr').value='';
+  $('dc').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');$('dr').innerHTML=rooms().map(r=>`<option value="${esc(r)}">`).join('');
+}
+function syncTab(){for(const x of $('tabs').children)x.setAttribute('aria-selected',String(x.dataset.t===TAB));const b=TAB==='boxes';if(b)$('lowbar').hidden=true;$('ibar').hidden=b;$('bbar').hidden=!b;$('grid').hidden=b;$('blist').hidden=!b}
+function renderBoxes(){const q=$('bq').value.trim().toLowerCase(),qw=q.split(/\s+/).filter(w=>w&&!STOP.has(w)),fr=$('bfr').value;
+  const cnt=id=>S.items.filter(i=>i.box===id).length;
+  const list=[...S.boxes].sort((a,b)=>(a.room||'\uffff').localeCompare(b.room||'\uffff')||a.name.localeCompare(b.name)).filter(b=>(!fr||b.room===fr)&&(!qw.length||(t=>qw.every(w=>t.includes(w)))([b.name,b.num,'box '+b.num,b.room,b.desc].join(' ').toLowerCase())));
+  const n=list.length;let prev=null;const gc=k=>list.filter(x=>(x.room||'No room set')===k).length;
+  $('blist').innerHTML=`<p class="bc">${n} box${n===1?'':'es'}${n!==S.boxes.length?` of ${S.boxes.length}`:''}</p>`+(n?`<div class="bl">${list.map(b=>{const c=cnt(b.id),k=b.room||'No room set',h=k!==prev?(prev=k,`<h3 class="grp">${PIN}${esc(k)} <span class="bn">(${gc(k)})</span></h3>`):'';return h+`<div class="brow"><div class="bt"><span class="bnm">${bHtml(b)}</span><button class="bopen" data-bo="${esc(b.id)}">${c} item${c===1?'':'s'} ›</button></div><div class="bm">${b.room?`<span class="chip rm">${PIN}${esc(b.room)}</span>`:''}${b.desc?`<span class="bd">${esc(b.desc)}</span>`:''}<span class="sp"></span><button class="lnk" data-be="${esc(b.id)}">Edit</button><button class="lnk dl" data-bd="${esc(b.id)}">Delete</button></div><p class="err" hidden data-berr="${esc(b.id)}"></p></div>`}).join('')}</div>`:`<p class="empty">${S.boxes.length?'No boxes match.':'No boxes yet. Tap “+ New box” to add one.'}</p>`)}
+function renderBox(){const b=$('box'),id=$('fb').value,bx=S.boxes.find(x=>x.id===id);
+  if(boxEdit){if($('xN'))return;const e=boxEdit;b.hidden=false;b.innerHTML=`<h2>${e.id?'Editing '+esc(e.name)+' · '+esc(e.num):'New box'}</h2><div class="bf">
+<label>Number<input id="xN" inputmode="numeric" maxlength="2" value="${esc(e.num)}"></label>
+<label>Name<input id="xM" maxlength="60" value="${esc(e.name)}" placeholder="e.g. Specialized Tools"></label>
+<label class="w">Room<span class="rr"><select id="xRs">${roomOpts(e.room)}</select><button type="button" class="rp" id="xRp" aria-label="Add a new room">+</button></span><input id="xR" maxlength="40" placeholder="New room name" hidden><span id="xRh" class="rh" hidden></span></label>
+<label class="w">Description (optional)<textarea id="xD" maxlength="500">${esc(e.desc)}</textarea></label></div>
+<p class="err" id="xE" hidden></p><div class="bx">${e.id?'<button id="xX" class="del">Delete box</button>':''}<button id="xC">Cancel</button><button id="xS" class="pri">Save box</button></div>`;
+    wireRoom('xRs','xR','xRh');setTimeout(()=>{const t=$('xM');if(t)t.focus()},30);return}
+  if(TAB==='boxes'||!bx){b.hidden=true;return}
+  const n=S.items.filter(i=>i.box===bx.id).length;b.hidden=false;
+  b.innerHTML=`<h2>${bHtml(bx)}</h2><p>${esc(bx.room||'No room set')} · ${n} item${n===1?'':'s'}</p>${bx.desc?`<p>${esc(bx.desc)}</p>`:''}<div class="bx"><button id="xA">✕ Show all items</button><button id="xE2">Edit box</button></div>`}
+function render(){
+  fillFilters();const its=S.items;$('lastbk').textContent=S.lastBackup?'Last backup: '+ago(S.lastBackup):'No backup saved yet.';$('grid').className=VIEW==='list'?'grid list':'grid';for(const x of $('seg').children)x.setAttribute('aria-pressed',String(x.dataset.v===VIEW));
+  $('stats').innerHTML=`<div><b>${its.length}</b><span>items</span></div><div><b>${S.boxes.length}</b><span>boxes</span></div><button type="button" class="lw" id="lowBtn" aria-label="Show low stock items"><b>${its.filter(isLow).length}</b><span>low stock</span></button>`;
+  syncTab();if(TAB==='boxes'){renderBox();renderBoxes();return}
+  {const nl=its.filter(isLow).length;$('lowbar').hidden=!LOWF;if(LOWF)$('lowbar').innerHTML=(nl?`<span>Showing low stock (${nl})</span>`:'<span>Nothing is low on stock right now.</span>')+'<button type="button" id="lowX">✕ Show all</button>'}
+  const q=$('q').value.trim().toLowerCase(),qw=q.split(/\s+/).filter(w=>w&&!STOP.has(w)),fr=$('fr').value,fb=$('fb').value,fc=$('fc').value,so=$('so').value;
+  let anyMode=false;const pick=i=>{const b=boxOf(i);return(!LOWF||isLow(i))&&(!fr||roomOf(i)===fr)&&(!fb||(fb==='-'?!b:i.box===fb))&&(!fc||i.cat===fc)&&(!qw.length||(t=>qw[anyMode?'some':'every'](w=>t.includes(w)||(w.length>3&&w.endsWith('s')&&t.includes(w.slice(0,-1)))))([i.name,i.notes,i.cat,i.unit,roomOf(i),i.spot,b&&b.name,b&&('box '+b.num)].join(' ').toLowerCase()))};
+  let list=its.filter(pick);if(!list.length&&qw.length>1){anyMode=true;list=its.filter(pick)}
+  const bk=i=>{const b=boxOf(i);return b?b.num:'zz'};
+  const by={name:(a,b)=>a.name.localeCompare(b.name),box:(a,b)=>bk(a).localeCompare(bk(b))||a.name.localeCompare(b.name),qty:(a,b)=>a.qty-b.qty,new:(a,b)=>(b.up||'').localeCompare(a.up||''),low:(a,b)=>isLow(b)-isLow(a)||a.name.localeCompare(b.name)};
+  list.sort(by[so]);renderBox();
+  $('grid').innerHTML=list.length?(qw.length?grouped(list):list).map(i=>{if(i.__h)return `<h3 class="grp">${PIN}${esc(i.__h)} <span class="bn">(${i.n})</span></h3>`;const b=boxOf(i),r=roomOf(i);if(VIEW==='list')return `<button class="lr${isLow(i)?' low':''}" data-a="edit" data-id="${esc(i.id)}"><span class="rn">${esc(i.name)}${Number(i.qty)>1?` <span class="rq">×${esc(i.qty)}</span>`:''}</span><span class="rl">${r?`<span class="chip rm">${PIN}${esc(r)}</span>`:''}</span><span class="rb">${b?bHtml(b):esc(i.spot||'')}</span></button>`;return `<article class="lab${isLow(i)?' low':''}" data-id="${esc(i.id)}">
+<button class="nm" data-a="edit">${esc(i.name)}${i.photo?`<span class="cam" role="img" aria-label="Has photo">${CAM}</span>`:''}</button>
+<div class="qty"><button data-a="dec" aria-label="One less">−</button><output>${esc(i.qty)}<span class="u">${esc(i.unit)}</span></output><button data-a="inc" aria-label="One more">+</button></div>
+<div class="meta">${r?`<span class="chip rm">${PIN}${esc(r)}</span>`:''}${b?`<span class="chip bxc">${bHtml(b)}</span>`:''}${!b&&i.spot?`<span class="chip">${esc(i.spot)}</span>`:''}${i.cat?`<span class="chip">${esc(i.cat)}</span>`:''}${isLow(i)?`<span class="lowt">Low: alert at ${esc(i.low)}</span>`:''}</div>
+${i.notes?`<p class="nt">${esc(i.notes)}</p>`:''}<div class="ln"><button data-a="edit" aria-label="Edit ${esc(i.name)}">Edit</button><button class="dl" data-a="del" aria-label="Delete ${esc(i.name)}">Delete</button></div></article>`}).join(''):`<p class="empty">${its.length?'No items match these filters.':'No items yet. Tap “+ Add item” to start, or bring back your inventory from a backup file.<br><button type="button" class="nb er" id="emptyRestore">Restore from a backup</button>'}</p>`;
+}
+function save(ms=400){dirty=true;status('Saving…');clearTimeout(timer);timer=setTimeout(flush,ms)}
+async function flush(){try{await idbSet(S);dirty=false;status('Saved on this iPad')}catch(e){status('Couldn’t save. Make a backup from the gear menu.')}}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const it=S.items.find(i=>i.id===b.closest('[data-id]').dataset.id);if(!it)return;
+  const a=b.dataset.a;if(a==='edit')return openSheet(it);if(a==='del')return delItem(it.id);
+  it.qty=Math.max(0,(Number(it.qty)||0)+(a==='inc'?1:-1));it.up=today();render();save()});
+function syncLoc(){const nb=!$('iB').value;$('lR').hidden=!nb;$('lS').hidden=!nb}
+function openSheet(it){editId=it?it.id:null;$('ft').textContent=it?'Edit item':'Add item';$('del').hidden=!it;
+  const fb=$('fb').value;const v=it||{name:'',qty:1,unit:'',cat:$('fc').value,box:fb&&fb!=='-'?fb:'',room:$('fr').value,spot:'',low:null,notes:''};
+  $('iB').innerHTML=['<option value="">Not in a box</option>',...[...S.boxes].sort(byNum).map(b=>`<option value="${esc(b.id)}">${esc(bLabel(b))}${b.room?' ('+esc(b.room)+')':''}</option>`)].join('');
+  $('iN').value=v.name;$('iQ').value=v.qty;$('iU').value=v.unit;$('iC').value=v.cat;$('iB').value=v.box||'';$('iRs').innerHTML=roomOpts(v.room||'');$('iR').value='';wireRoom('iRs','iR','iRh');$('iS').value=v.spot||'';$('iA').value=v.low??'';$('iT').value=v.notes;syncLoc();
+  photoState=it&&it.photo||'';origPhoto=photoState;uploading=false;renderPhoto();
+  $('sheet').hidden=false;setTimeout(()=>$('iN').focus(),30)}
+$('iB').addEventListener('change',syncLoc);
+const close=()=>{$('sheet').hidden=true};
+$('addBtn').onclick=()=>openSheet(null);$('cancel').onclick=close;
+$('ph').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='phA'||id==='phR')$('pf').click();else if(id==='phX'){photoState='';renderPhoto()}});
+$('pf').addEventListener('change',async()=>{const f=$('pf').files[0];$('pf').value='';if(!f)return;uploading=true;renderPhoto();
+  try{const d=await shrink(f);if(!/^data:image\/jpeg;base64,/.test(d))throw new Error('decode');photoState=d;uploading=false;renderPhoto()}
+  catch(e){uploading=false;renderPhoto(e&&e.code==='too_large'?'That photo is too large. Try another.':'Couldn’t add the photo. Try again.')}});
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)close()});
+$('f').addEventListener('submit',e=>{e.preventDefault();if(uploading)return;const name=$('iN').value.trim();if(!name){$('iN').focus();$('iN').placeholder='A name is needed';return}
+  let room='';if(!$('iB').value){const p=pickRoom('iRs','iR','iRh');if(!p.ok)return;room=p.room}
+  const box=$('iB').value,lowV=$('iA').value.trim(),o={name,qty:Math.max(0,Number($('iQ').value)||0),unit:$('iU').value.trim(),cat:$('iC').value.trim(),box,room:box?'':room,spot:box?'':$('iS').value.trim(),low:lowV===''?null:Math.max(0,Number(lowV)),notes:$('iT').value.trim(),up:today()};
+  o.photo=photoState||'';if(origPhoto&&origPhoto!==o.photo&&AS&&!origPhoto.startsWith('data:'))AS.delete(origPhoto).catch(()=>{});
+  if(editId){Object.assign(S.items.find(i=>i.id===editId),o)}else{S.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...o})}
+  close();render();save()});
+let tT=null;function toast(msg){$('tmsg').textContent=msg;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('toast').hidden=true;undoItem=null;undoBox=null;undoRestore=null},7000)}
+function delItem(id){const ix=S.items.findIndex(i=>i.id===id);if(ix<0)return;undoItem={it:S.items[ix],ix};S.items.splice(ix,1);close();render();toast(`Deleted “${undoItem.it.name}”`);save()}
+$('del').onclick=()=>delItem(editId);
+$('undo').onclick=()=>{if(undoItem){S.items.splice(undoItem.ix,0,undoItem.it);undoItem=null;render();save()}if(undoBox){S.boxes.splice(undoBox.ix,0,undoBox.b);undoBox=null;render();save()}if(undoRestore){S=undoRestore;undoRestore=null;applySkin();render();save()}$('toast').hidden=true};
+
+$('fr').addEventListener('input',()=>{$('fb').value='';render()});
+for(const id of ['q','fb','fc','so'])$(id).addEventListener('input',render);
+const nextNum=()=>{const used=new Set(S.boxes.map(b=>b.num));for(let n=1;n<100;n++){const s=String(n).padStart(2,'0');if(!used.has(s))return s}return''};
+$('newBox').onclick=()=>{boxEdit={id:'',num:String(Math.min(99,Math.max(0,...S.boxes.map(b=>+b.num))+1)).padStart(2,'0'),name:'',room:TAB==='boxes'?$('bfr').value:$('fr').value,desc:''};if(S.boxes.some(b=>b.num===boxEdit.num))boxEdit.num=nextNum();$('box').innerHTML='';renderBox();$('box').scrollIntoView?.({block:'start'})};
+$('box').addEventListener('click',e=>{const id=e.target.id;if(id==='xA'){$('fb').value='';render();return}
+  if(id==='xE2'){const bx=S.boxes.find(x=>x.id===$('fb').value);if(bx){boxEdit={...bx};renderBox()}}
+  else if(id==='xC'){boxEdit=null;render()}
+  else if(id==='xX'){const n=S.items.filter(i=>i.box===boxEdit.id).length;if(n){const er=$('xE');er.hidden=false;er.textContent=`This box still holds ${n} item${n===1?'':'s'}. Move or delete them first.`;return}
+    S.boxes=S.boxes.filter(b=>b.id!==boxEdit.id);boxEdit=null;$('fb').value='';render();save()}
+  else if(id==='xS'){const er=$('xE'),raw=$('xN').value.trim(),n=parseInt(raw,10),name=tc($('xM').value),desc=$('xD').value.trim();
+    const fail=m=>{er.hidden=false;er.textContent=m};
+    if(!/^\d{1,2}$/.test(raw)||n<1)return fail('Use a box number from 01 to 99.');
+    const num=String(n).padStart(2,'0');if(S.boxes.some(b=>b.num===num&&b.id!==boxEdit.id))return fail(`Box ${num} already exists.`);
+    if(!name)return fail('Give the box a name.');
+    const p=pickRoom('xRs','xR','xRh');if(!p.ok)return;const room=p.room;
+    let id=boxEdit.id;if(id){Object.assign(S.boxes.find(b=>b.id===id),{num,name,room,desc})}else{id='bx'+Date.now().toString(36);S.boxes.push({id,num,name,room,desc})}
+    boxEdit=null;if(TAB==='items'){$('fr').value='';render();$('fb').value=id}render();save()}});
+$('csv').onclick=async()=>{
+  const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const csv='\ufeff'+['Name,Quantity,Unit,Category,Room,Box number,Box name,Box description,Spot,Alert at,Notes,Updated',...S.items.map(i=>{const b=boxOf(i);return [i.name,i.qty,i.unit,i.cat,roomOf(i),b?b.num:'',b?b.name:'',b?b.desc:'',i.spot,i.low,i.notes,i.up].map(cell).join(',')}),...S.boxes.filter(b=>!S.items.some(i=>i.box===b.id)).map(b=>['','','','',b.room,b.num,b.name,b.desc,'','','Empty box',''].map(cell).join(','))].join('\n');
+  try{const x=await saveFile(`inventory-${today()}.csv`,csv,'text/csv');$('fmsg').textContent=x==='declined'?'Export cancelled.':'Spreadsheet saved.'}catch(e){$('fmsg').textContent='Couldn’t save the spreadsheet.'}};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;boxEdit=null;$('box').innerHTML='';try{localStorage.setItem('inv-tab',TAB)}catch(e){}render();window.scrollTo?.(0,0)});
+for(const id of ['bq','bfr'])$(id).addEventListener('input',render);
+$('blist').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.bo){TAB='items';try{localStorage.setItem('inv-tab',TAB)}catch(e){}$('q').value='';$('fr').value='';$('fc').value='';render();$('fb').value=t.dataset.bo;render();window.scrollTo?.(0,0);return}
+  if(t.dataset.be){const bx=S.boxes.find(x=>x.id===t.dataset.be);if(!bx)return;boxEdit={...bx};$('box').innerHTML='';renderBox();$('box').scrollIntoView?.({block:'start'});return}
+  if(t.dataset.bd){const id=t.dataset.bd,n=S.items.filter(i=>i.box===id).length,er=[...$('blist').querySelectorAll('[data-berr]')].find(p=>p.dataset.berr===id);
+    if(n){er.hidden=false;er.textContent=`This box still holds ${n} item${n===1?'':'s'}. Move or delete them first.`;return}
+    const ix=S.boxes.findIndex(b=>b.id===id);if(ix<0)return;undoBox={b:S.boxes[ix],ix};undoItem=null;S.boxes.splice(ix,1);render();toast(`Deleted box “${undoBox.b.name}”`);save()}});
+$('stats').addEventListener('click',e=>{if(!e.target.closest('#lowBtn'))return;LOWF=true;TAB='items';try{localStorage.setItem('inv-tab',TAB)}catch(x){}boxEdit=null;$('box').innerHTML='';$('q').value='';$('fr').value='';$('fb').value='';$('fc').value='';render();window.scrollTo?.(0,0)});
+$('lowbar').addEventListener('click',e=>{if(e.target.closest('#lowX')){LOWF=false;render()}});
+$('bk').onclick=async()=>{
+  const body=JSON.stringify({app:'home-inventory',savedAt:new Date().toISOString(),data:S},null,1);
+  try{const x=await saveFile(`inventory-backup-${today()}.json`,body,'application/json');if(x==='declined'){$('bkmsg').textContent='Backup cancelled.';return}S.lastBackup=today();render();save();$('bkmsg').textContent='Backup saved.'}catch(e){$('bkmsg').textContent=e&&e.code==='declined'?'Backup cancelled.':'Couldn’t save the backup here.'}};
+$('rs').onclick=()=>{$('bkmsg').textContent='';$('rf').click()};
+$('rf').addEventListener('change',async()=>{const f=$('rf').files[0];$('rf').value='';if(!f)return;setMenu(true);const c=$('rconf');
+  try{const o=JSON.parse(await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)}));const d=o&&o.app==='home-inventory'?o.data:o;if(!d||!Array.isArray(d.items)||!Array.isArray(d.boxes))throw 0;
+    if(!d.items.every(i=>i&&typeof i.id==='string'&&typeof i.name==='string')||!d.boxes.every(b=>b&&typeof b.id==='string'&&typeof b.name==='string'&&typeof b.num==='string'))throw 0;
+    pendingRestore=d;const ph=d.items.filter(i=>i.photo).length,when=o.savedAt&&!isNaN(new Date(o.savedAt))?new Date(o.savedAt).toLocaleDateString():'an unknown date';
+    c.hidden=false;c.innerHTML='';const p=document.createElement('p');p.textContent=`This backup is from ${when}: ${d.items.length} item${d.items.length===1?'':'s'}, ${d.boxes.length} box${d.boxes.length===1?'':'es'}, ${ph} photo${ph===1?'':'s'}. Replace what’s in the app now?`;c.append(p);
+    c.insertAdjacentHTML('beforeend','<div class="bx"><button type="button" id="rsNo">Cancel</button><button type="button" id="rsYes" class="pri">Replace</button></div>')}
+  catch(e){pendingRestore=null;c.hidden=false;c.textContent='That file isn’t a Home Inventory backup.'}});
+$('rconf').addEventListener('click',e=>{const id=e.target.id;if(id==='rsNo'){pendingRestore=null;$('rconf').hidden=true}
+  else if(id==='rsYes'&&pendingRestore){undoRestore=JSON.parse(JSON.stringify(S));S=cleanPhotos(migrate(JSON.parse(JSON.stringify(pendingRestore))));pendingRestore=null;$('rconf').hidden=true;setMenu(false);applySkin();$('fb').value='';LOWF=false;boxEdit=null;render();toast('Inventory restored from backup');save()}});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;VIEW=b.dataset.v;try{localStorage.setItem('inv-view',VIEW)}catch(e){}render()});
+$('sk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S.skin=b.dataset.k;applySkin();save()});
+const setMenu=o=>{$('menu').hidden=!o;$('gear').setAttribute('aria-expanded',String(o))};
+$('gear').addEventListener('click',e=>{e.stopPropagation();setMenu($('menu').hidden)});
+document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.composedPath().includes($('menu')))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){setMenu(false);$('gear').focus()}});
+applySkin();render();
+$('grid').addEventListener('click',e=>{if(e.target.id==='emptyRestore'){$('bkmsg').textContent='';$('rf').click()}});
+(async()=>{try{const v=await idbGet();if(v&&Array.isArray(v.items)&&Array.isArray(v.boxes))S=cleanPhotos(migrate(v))}catch(e){status('This browser can’t store data. Use Safari.')}
+  applySkin();render();if(!/^This/.test($('status').textContent))status(S.items.length||S.boxes.length?'Saved on this iPad':'Ready: your data stays on this iPad');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
