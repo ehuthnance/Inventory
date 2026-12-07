@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without internet.
 // Bump VERSION when you upload changed files so devices pick up the update.
-const VERSION = 'inventory-v1';
+const VERSION = 'inventory-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'apple-touch-icon.png', 'archivo-400.woff2', 'archivo-600.woff2', 'archivo-800.woff2'];
 

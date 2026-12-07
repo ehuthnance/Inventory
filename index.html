@@ -39,7 +39,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offse
 .tabs{max-width:1240px;margin:14px auto 0;display:flex;gap:4px}.tabs button{border:0;background:none;color:rgb(255 255 255/.85);padding:0 22px;border-radius:10px 10px 0 0;font-size:16px;min-height:46px}.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:800}
 .bar .row[hidden],#blist[hidden],.grid[hidden]{display:none}.bar .row.bb{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}
 .nb{background:var(--blue);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700;white-space:nowrap}
-@media(max-width:760px){.bar .row.bb{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:1000px){.bar .row.bb{grid-template-columns:minmax(0,1fr) auto}}
 .top .row{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
 h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05}
 .stats{display:flex;gap:22px;margin-top:10px;flex-wrap:wrap}.stats b{font-size:24px;display:block;line-height:1.1}.stats span{font-size:13px;opacity:.85}
@@ -48,19 +48,29 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05}
 .add{background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;padding:0 22px;min-height:48px;font-weight:800}
 .add2{background:none;color:#fff;border:2px solid rgb(255 255 255/.6);border-radius:10px;padding:0 18px;min-height:48px;font-weight:600}
 .status{font-size:13px;opacity:.85;margin-top:8px;max-width:1240px;margin-inline:auto}
+.top{position:relative}.gear{padding:0;width:48px;display:inline-grid;place-items:center}
+.menu{position:absolute;right:max(5vw,16px);top:calc(100% - 14px);z-index:4;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgb(0 0 0/.18);padding:14px;width:min(320px,calc(100vw - 32px));display:grid;gap:8px}
+.menu[hidden]{display:none}.menu h3{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--mut)}
+.menu #sk{display:grid;gap:6px}.menu #sk button{width:100%}
+.mb{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;text-align:start}.fm{font-size:13px;color:var(--mut)}
+#sk button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;color:var(--ink)}
+#sk button[aria-pressed=true]{border:2px solid var(--blue);font-weight:600}#sk i{width:16px;height:16px;border-radius:4px;display:inline-block}
 .bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
 .bar .row{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr)) auto;gap:8px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{border:0;background:none;min-height:44px;padding:0 14px;font-size:15px;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
-@media(max-width:760px){.seg{grid-column:1/-1}.seg button{flex:1}}
+@media(max-width:1000px){.seg{grid-column:1/-1}.seg button{flex:1}.vrow{grid-column:1/-1}.vrow .seg{flex:1}}
+.vrow{display:flex;gap:8px;align-items:stretch}.clr{border:1px solid var(--low);color:var(--low);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px;font-weight:700;white-space:nowrap}.clr[hidden]{display:none}
+.bar select.on,.bar input.on{border:1.5px solid var(--blue);font-weight:700}
 .bar input,.bar select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
-@media(max-width:760px){.bar .row{grid-template-columns:repeat(2,minmax(0,1fr))}.bar input{grid-column:1/-1}}
+@media(max-width:1000px){.bar .row{grid-template-columns:repeat(2,minmax(0,1fr))}.bar input,.bar .sw{grid-column:1/-1}}
+.sw{position:relative}.bar .sw input{padding-right:46px}.sgo{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:none;color:#8c8c8c;display:grid;place-items:center;border-radius:8px}.sgo:active{background:rgb(0 0 0/.06)}
 </style>
-<header class="top"><div class="row"><div><h1>Inventory</h1><div class="stats" id="stats"></div></div><div class="tb"><button class="add" id="addBtn">+ Add item</button><button class="add2 gear" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button></div></div><div class="menu" id="menu" hidden=""><h3>Theme</h3><div id="sk"></div><h3>Backup</h3><button id="bk" class="mb" type="button">Save backup file</button><button id="rs" class="mb" type="button">Restore from backup…</button><input type="file" id="rf" accept="application/json,.json" hidden=""><div id="rconf" class="rconf" hidden=""></div><span id="lastbk" class="fm"></span><span id="bkmsg" class="fm"></span><h3>Spreadsheet</h3><button id="csv" class="mb">Export spreadsheet (CSV)</button><span id="fmsg" class="fm"></span></div><div class="status" id="status">Loading…</div><div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="items" aria-selected="true">Items</button><button role="tab" data-t="boxes" aria-selected="false">Boxes</button></div></header>
+<header class="top"><div class="row"><div><h1>Home Inventory</h1><div class="stats" id="stats"></div></div><div class="tb"><button class="add" id="addBtn">+ Add item</button><button class="add2 gear" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button></div></div><div class="menu" id="menu" hidden=""><h3>Theme</h3><div id="sk"></div><h3>Backup</h3><button id="bk" class="mb" type="button">Save backup file</button><button id="rs" class="mb" type="button">Restore from backup…</button><input type="file" id="rf" accept="application/json,.json" hidden=""><div id="rconf" class="rconf" hidden=""></div><span id="lastbk" class="fm"></span><span id="bkmsg" class="fm"></span><h3>Spreadsheet</h3><button id="csv" class="mb">Export spreadsheet (CSV)</button><span id="fmsg" class="fm"></span></div><div class="status" id="status">Loading…</div><div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="items" aria-selected="true">Items</button><button role="tab" data-t="boxes" aria-selected="false">Boxes</button></div></header>
 <div class="bar"><div class="row" id="ibar">
-<input id="q" type="search" placeholder="Search items, notes, boxes, rooms" aria-label="Search">
+<div class="sw"><input id="q" type="search" enterkeyhint="search" placeholder="Search items, notes, boxes, rooms" aria-label="Search"><button type="button" class="sgo" id="qgo" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button></div>
 <select id="fr" aria-label="Room"></select><select id="fb" aria-label="Box"></select><select id="fc" aria-label="Category"></select>
-<select id="so" aria-label="Sort"><option value="name">Name A–Z</option><option value="box">By box</option><option value="low">Low stock first</option><option value="qty">Quantity</option><option value="new">Recently updated</option></select><div class="seg" id="seg" role="group" aria-label="View"><button type="button" data-v="cards" aria-pressed="true">Cards</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
-</div><div class="row bb" id="bbar" hidden=""><input id="bq" type="search" placeholder="Search boxes" aria-label="Search boxes"><select id="bfr" aria-label="Room"></select><button class="nb" id="newBox">+ New box</button></div></div>
+<select id="so" aria-label="Sort"><option value="name">Name A–Z</option><option value="box">By box</option><option value="low">Low stock first</option><option value="qty">Quantity</option><option value="new">Recently updated</option></select><div class="vrow"><div class="seg" id="seg" role="group" aria-label="View"><button type="button" data-v="cards" aria-pressed="true">Cards</button><button type="button" data-v="list" aria-pressed="false">List</button></div><button type="button" class="clr" id="clr" hidden="">✕ Clear</button></div>
+</div><div class="row bb" id="bbar" hidden=""><div class="sw"><input id="bq" type="search" enterkeyhint="search" placeholder="Search boxes" aria-label="Search boxes"><button type="button" class="sgo" id="bgo" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button></div><select id="bfr" aria-label="Room"></select><button class="nb" id="newBox">+ New box</button></div></div>
 <style>
 main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 60px}
 .sample{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:14px}
@@ -77,7 +87,7 @@ main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 60px}
 .lab{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;box-shadow:0 1px 0 var(--line)}
 .lab.low{border-color:var(--low);box-shadow:inset 4px 0 0 var(--low)}
 .nm{background:none;border:0;padding:0;text-align:start;font-weight:800;font-size:19px;line-height:1.2}
-.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mut)}
+.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mut);align-items:center;align-content:flex-start;align-self:start}
 .chip{border:1px solid var(--line);border-radius:99px;padding:1px 9px}
 .bn{font-weight:400;opacity:.7;font-size:.85em}
 .rh{display:block;font-size:13px;color:var(--low);font-weight:400}.rh button{border:0;background:none;color:var(--blue);font-weight:800;text-decoration:underline;padding:0 2px;min-height:32px;font-size:14px}
@@ -151,6 +161,7 @@ main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 60px}
 <label id="lS">Spot<input id="iS" maxlength="40" placeholder="e.g. Top drawer" autocomplete="off"></label>
 <label class="w">Alert me when at or below<input id="iA" type="number" inputmode="decimal" min="0" step="any" placeholder="Leave blank for no alert"></label>
 <label class="w">Notes<textarea id="iT" maxlength="2000"></textarea></label>
+<label class="w">Tags<input id="iG" maxlength="300" autocomplete="off" autocapitalize="none" placeholder="Separate with commas, like winter, car"><span id="iGh" class="rh sug" hidden=""></span></label>
 <div class="acts"><button type="button" class="del" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="pri" type="submit">Save</button></div>
 <datalist id="dc"></datalist><datalist id="dr"></datalist>
 </form></div>
@@ -245,8 +256,9 @@ function render(){
   $('stats').innerHTML=`<div><b>${its.length}</b><span>items</span></div><div><b>${S.boxes.length}</b><span>boxes</span></div><button type="button" class="lw" id="lowBtn" aria-label="Show low stock items"><b>${its.filter(isLow).length}</b><span>low stock</span></button>`;
   syncTab();if(TAB==='boxes'){renderBox();renderBoxes();return}
   {const nl=its.filter(isLow).length;$('lowbar').hidden=!LOWF;if(LOWF)$('lowbar').innerHTML=(nl?`<span>Showing low stock (${nl})</span>`:'<span>Nothing is low on stock right now.</span>')+'<button type="button" id="lowX">✕ Show all</button>'}
+  {const act=[['q',!!$('q').value.trim()],['fr',!!$('fr').value],['fb',!!$('fb').value],['fc',!!$('fc').value]];act.forEach(([id,on])=>$(id).classList.toggle('on',on));const n=act.filter(a=>a[1]).length+(LOWF?1:0);$('clr').hidden=!n;$('clr').textContent='✕ Clear '+n}
   const q=$('q').value.trim().toLowerCase(),qw=q.split(/\s+/).filter(w=>w&&!STOP.has(w)),fr=$('fr').value,fb=$('fb').value,fc=$('fc').value,so=$('so').value;
-  let anyMode=false;const pick=i=>{const b=boxOf(i);return(!LOWF||isLow(i))&&(!fr||roomOf(i)===fr)&&(!fb||(fb==='-'?!b:i.box===fb))&&(!fc||i.cat===fc)&&(!qw.length||(t=>qw[anyMode?'some':'every'](w=>t.includes(w)||(w.length>3&&w.endsWith('s')&&t.includes(w.slice(0,-1)))))([i.name,i.notes,i.cat,i.unit,roomOf(i),i.spot,b&&b.name,b&&('box '+b.num)].join(' ').toLowerCase()))};
+  let anyMode=false;const pick=i=>{const b=boxOf(i);return(!LOWF||isLow(i))&&(!fr||roomOf(i)===fr)&&(!fb||(fb==='-'?!b:i.box===fb))&&(!fc||i.cat===fc)&&(!qw.length||(t=>qw[anyMode?'some':'every'](w=>t.includes(w)||(w.length>3&&w.endsWith('s')&&t.includes(w.slice(0,-1)))))([i.name,i.notes,i.cat,i.unit,roomOf(i),i.spot,b&&b.name,b&&('box '+b.num),(i.tags||[]).join(' ')].join(' ').toLowerCase()))};
   let list=its.filter(pick);if(!list.length&&qw.length>1){anyMode=true;list=its.filter(pick)}
   const bk=i=>{const b=boxOf(i);return b?b.num:'zz'};
   const by={name:(a,b)=>a.name.localeCompare(b.name),box:(a,b)=>bk(a).localeCompare(bk(b))||a.name.localeCompare(b.name),qty:(a,b)=>a.qty-b.qty,new:(a,b)=>(b.up||'').localeCompare(a.up||''),low:(a,b)=>isLow(b)-isLow(a)||a.name.localeCompare(b.name)};
@@ -263,10 +275,16 @@ $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
   const a=b.dataset.a;if(a==='edit')return openSheet(it);if(a==='del')return delItem(it.id);
   it.qty=Math.max(0,(Number(it.qty)||0)+(a==='inc'?1:-1));it.up=today();render();save()});
 function syncLoc(){const nb=!$('iB').value;$('lR').hidden=!nb;$('lS').hidden=!nb}
+const allTags=()=>{const m=new Map();S.items.forEach(i=>(i.tags||[]).forEach(g=>{const k=g.toLowerCase();const e=m.get(k)||{t:g,n:0};e.n++;m.set(k,e)}));return [...m.values()].sort((a,b)=>b.n-a.n||a.t.localeCompare(b.t)).map(e=>e.t)};
+function parseTags(s){const ex=new Map(allTags().map(g=>[g.toLowerCase(),g]));const out=[],seen=new Set();for(let g of String(s).split(',')){g=g.trim().replace(/\s+/g,' ').slice(0,40);if(!g)continue;const k=g.toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(ex.get(k)||g)}return out}
+function tagSuggest(){const inp=$('iG'),h=$('iGh'),parts=inp.value.split(','),frag=parts[parts.length-1].trim().toLowerCase(),have=new Set(parts.slice(0,-1).map(x=>x.trim().toLowerCase()).filter(Boolean));
+  const c=allTags().filter(g=>!have.has(g.toLowerCase())&&(!frag||g.toLowerCase().includes(frag))&&g.toLowerCase()!==frag).slice(0,8);
+  if(!c.length){h.hidden=true;return}h.hidden=false;h.textContent=frag?'Matching tags: ':'Your tags: ';
+  c.forEach(g=>{const bt=document.createElement('button');bt.type='button';bt.textContent=g;bt.addEventListener('pointerdown',e=>e.preventDefault());bt.onclick=ev=>{ev.stopPropagation();const p=inp.value.split(',');p[p.length-1]=' '+g;inp.value=p.map(x=>x.trim()).filter(Boolean).join(', ')+', ';inp.focus();tagSuggest()};h.append(bt)})}
 function openSheet(it){editId=it?it.id:null;$('ft').textContent=it?'Edit item':'Add item';$('del').hidden=!it;
   const fb=$('fb').value;const v=it||{name:'',qty:1,unit:'',cat:$('fc').value,box:fb&&fb!=='-'?fb:'',room:$('fr').value,spot:'',low:null,notes:''};
   $('iB').innerHTML=['<option value="">Not in a box</option>',...[...S.boxes].sort(byNum).map(b=>`<option value="${esc(b.id)}">${esc(bLabel(b))}${b.room?' ('+esc(b.room)+')':''}</option>`)].join('');
-  $('iN').value=v.name;$('iQ').value=v.qty;$('iU').value=v.unit;$('iC').value=v.cat;$('iB').value=v.box||'';$('iRs').innerHTML=roomOpts(v.room||'');$('iR').value='';wireRoom('iRs','iR','iRh');$('iS').value=v.spot||'';$('iA').value=v.low??'';$('iT').value=v.notes;syncLoc();
+  $('iN').value=v.name;$('iQ').value=v.qty;$('iU').value=v.unit;$('iC').value=v.cat;$('iB').value=v.box||'';$('iRs').innerHTML=roomOpts(v.room||'');$('iR').value='';wireRoom('iRs','iR','iRh');$('iS').value=v.spot||'';$('iA').value=v.low??'';$('iT').value=v.notes;$('iG').value=(v.tags||[]).join(', ');$('iGh').hidden=true;syncLoc();
   photoState=it&&it.photo||'';origPhoto=photoState;uploading=false;renderPhoto();
   $('sheet').hidden=false;setTimeout(()=>$('iN').focus(),30)}
 $('iB').addEventListener('change',syncLoc);
@@ -280,7 +298,7 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)close()});
 $('f').addEventListener('submit',e=>{e.preventDefault();if(uploading)return;const name=$('iN').value.trim();if(!name){$('iN').focus();$('iN').placeholder='A name is needed';return}
   let room='';if(!$('iB').value){const p=pickRoom('iRs','iR','iRh');if(!p.ok)return;room=p.room}
-  const box=$('iB').value,lowV=$('iA').value.trim(),o={name,qty:Math.max(0,Number($('iQ').value)||0),unit:$('iU').value.trim(),cat:$('iC').value.trim(),box,room:box?'':room,spot:box?'':$('iS').value.trim(),low:lowV===''?null:Math.max(0,Number(lowV)),notes:$('iT').value.trim(),up:today()};
+  const box=$('iB').value,lowV=$('iA').value.trim(),o={name,qty:Math.max(0,Number($('iQ').value)||0),unit:$('iU').value.trim(),cat:$('iC').value.trim(),box,room:box?'':room,spot:box?'':$('iS').value.trim(),low:lowV===''?null:Math.max(0,Number(lowV)),notes:$('iT').value.trim(),tags:parseTags($('iG').value),up:today()};
   o.photo=photoState||'';if(origPhoto&&origPhoto!==o.photo&&AS&&!origPhoto.startsWith('data:'))AS.delete(origPhoto).catch(()=>{});
   if(editId){Object.assign(S.items.find(i=>i.id===editId),o)}else{S.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...o})}
   close();render();save()});
@@ -308,7 +326,7 @@ $('box').addEventListener('click',e=>{const id=e.target.id;if(id==='xA'){$('fb')
     boxEdit=null;if(TAB==='items'){$('fr').value='';render();$('fb').value=id}render();save()}});
 $('csv').onclick=async()=>{
   const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const csv='\ufeff'+['Name,Quantity,Unit,Category,Room,Box number,Box name,Box description,Spot,Alert at,Notes,Updated',...S.items.map(i=>{const b=boxOf(i);return [i.name,i.qty,i.unit,i.cat,roomOf(i),b?b.num:'',b?b.name:'',b?b.desc:'',i.spot,i.low,i.notes,i.up].map(cell).join(',')}),...S.boxes.filter(b=>!S.items.some(i=>i.box===b.id)).map(b=>['','','','',b.room,b.num,b.name,b.desc,'','','Empty box',''].map(cell).join(','))].join('\n');
+  const csv='\ufeff'+['Name,Quantity,Unit,Category,Room,Box number,Box name,Box description,Spot,Alert at,Notes,Tags,Updated',...S.items.map(i=>{const b=boxOf(i);return [i.name,i.qty,i.unit,i.cat,roomOf(i),b?b.num:'',b?b.name:'',b?b.desc:'',i.spot,i.low,i.notes,(i.tags||[]).join('; '),i.up].map(cell).join(',')}),...S.boxes.filter(b=>!S.items.some(i=>i.box===b.id)).map(b=>['','','','',b.room,b.num,b.name,b.desc,'','','Empty box','',''].map(cell).join(','))].join('\n');
   try{const x=await saveFile(`inventory-${today()}.csv`,csv,'text/csv');$('fmsg').textContent=x==='declined'?'Export cancelled.':'Spreadsheet saved.'}catch(e){$('fmsg').textContent='Couldn’t save the spreadsheet.'}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;boxEdit=null;$('box').innerHTML='';try{localStorage.setItem('inv-tab',TAB)}catch(e){}render();window.scrollTo?.(0,0)});
@@ -334,6 +352,9 @@ $('rf').addEventListener('change',async()=>{const f=$('rf').files[0];$('rf').val
   catch(e){pendingRestore=null;c.hidden=false;c.textContent='That file isn’t a Home Inventory backup.'}});
 $('rconf').addEventListener('click',e=>{const id=e.target.id;if(id==='rsNo'){pendingRestore=null;$('rconf').hidden=true}
   else if(id==='rsYes'&&pendingRestore){undoRestore=JSON.parse(JSON.stringify(S));S=cleanPhotos(migrate(JSON.parse(JSON.stringify(pendingRestore))));pendingRestore=null;$('rconf').hidden=true;setMenu(false);applySkin();$('fb').value='';LOWF=false;boxEdit=null;render();toast('Inventory restored from backup');save()}});
+for(const [b,i] of [['qgo','q'],['bgo','bq']]){$(b).addEventListener('click',()=>{$(i).blur();render()});$(i).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(i).blur()}})}
+$('clr').addEventListener('click',()=>{$('q').value='';$('fr').value='';$('fb').value='';$('fc').value='';LOWF=false;render()});
+$('iG').addEventListener('input',tagSuggest);$('iG').addEventListener('focus',tagSuggest);
 $('seg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;VIEW=b.dataset.v;try{localStorage.setItem('inv-view',VIEW)}catch(e){}render()});
 $('sk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S.skin=b.dataset.k;applySkin();save()});
 const setMenu=o=>{$('menu').hidden=!o;$('gear').setAttribute('aria-expanded',String(o))};
